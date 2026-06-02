@@ -1,0 +1,9 @@
+{
+  "appId": "com.smartattendance.app",
+  "appName": "SmartAttendance",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  }
+}

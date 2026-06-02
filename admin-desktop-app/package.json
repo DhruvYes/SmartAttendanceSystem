@@ -1,0 +1,13 @@
+{
+  "name": "smart-attendance-admin",
+  "version": "1.0.0",
+  "description": "Admin Portal for Smart Attendance System",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^28.2.0",
+    "electron-packager": "^17.1.2"
+  }
+}

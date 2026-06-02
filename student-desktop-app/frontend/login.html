@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Student Login</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Outfit', sans-serif; }
+        body {
+            background: #f4f7f6;
+            height: 100vh;
+            display: flex; justify-content: center; align-items: center;
+        }
+        .login-box {
+            background: #ffffff;
+            padding: 50px 40px; border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.08);
+            text-align: center; width: 380px;
+        }
+        h2 { color: #1e293b; margin-bottom: 5px; font-weight: 800; font-size: 30px; letter-spacing: -0.5px; }
+        p { color: #64748b; font-size: 14px; margin-bottom: 30px; }
+        
+        .input-group { position: relative; margin-bottom: 20px; }
+        input {
+            width: 100%; padding: 15px;
+            background: #f8fafc; border: 1px solid #e2e8f0;
+            border-radius: 12px; color: #1e293b;
+            font-size: 15px; outline: none; transition: 0.2s;
+        }
+        input::placeholder { color: #94a3b8; }
+        input:focus { border-color: #4f46e5; box-shadow: 0 0 0 3px rgba(79,70,229,0.1); background: #ffffff; }
+        
+        button {
+            width: 100%; padding: 15px;
+            background: #4f46e5;
+            color: white; border: none; border-radius: 12px; font-weight: 600;
+            font-size: 16px; cursor: pointer; transition: 0.2s; letter-spacing: 0.5px;
+        }
+        button:hover { background: #4338ca; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(79,70,229,0.2); }
+        .error { color: #ef4444; font-size: 13px; margin-top: 15px; display: none; font-weight: 600; }
+        
+        /* Settings Gear */
+        .settings-btn {
+            position: absolute; top: 20px; right: 20px;
+            background: none; border: none; font-size: 24px; cursor: pointer;
+            color: #64748b; transition: 0.2s; width: auto; padding: 0;
+        }
+        .settings-btn:hover { color: #1e293b; transform: rotate(45deg); box-shadow: none; background: none; }
+        
+        /* Modal Overlay */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.4); display: none; justify-content: center; align-items: center;
+            z-index: 1000;
+        }
+        .modal {
+            background: #ffffff; padding: 30px; border-radius: 16px;
+            width: 340px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); text-align: left;
+        }
+        .modal h3 { font-size: 18px; font-weight: 800; color: #1e293b; margin-bottom: 10px; }
+        .modal p { font-size: 13px; color: #64748b; margin-bottom: 20px; line-height: 1.4; }
+        .modal input { margin-bottom: 15px; width: 100%; }
+        .modal-buttons { display: flex; gap: 10px; }
+        .modal-buttons button { padding: 12px; font-size: 14px; }
+        .btn-cancel { background: #e2e8f0; color: #475569; }
+        .btn-cancel:hover { background: #cbd5e1; }
+    </style>
+</head>
+<body>
+<button class="settings-btn" onclick="openSettings()">⚙️</button>
+
+<div class="login-box">
+    <h2>Student Portal</h2>
+    <p>Secure Device Authentication</p>
+    <div class="input-group">
+        <input id="sap" placeholder="Enter your SAP ID">
+    </div>
+    <button onclick="login()">Authenticate</button>
+    <div id="errMsg" class="error">Access Denied! Invalid SAP ID.</div>
+    <div style="margin-top: 25px; font-size: 12px; color: #64748b; border-top: 1px solid #e2e8f0; padding-top: 15px;">
+        🔑 Device ID: <span id="deviceId" style="font-weight: 600; color: #4f46e5; font-family: monospace;">Detecting...</span>
+    </div>
+</div>
+
+<!-- Settings Modal -->
+<div id="settingsModal" class="modal-overlay">
+    <div class="modal">
+        <h3>Server Configuration</h3>
+        <p>Set the backend Spring Boot server URL (IP and Port).</p>
+        <input id="serverIpInput" placeholder="http://localhost:8081">
+        <div class="modal-buttons">
+            <button onclick="saveSettings()">Save</button>
+            <button class="btn-cancel" onclick="closeSettings()">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const getBaseUrl = () => {
+        return localStorage.getItem("serverIp") || (window.location.origin.startsWith("file") ? "http://localhost:8081" : window.location.origin);
+    };
+
+    function openSettings() {
+        document.getElementById("serverIpInput").value = localStorage.getItem("serverIp") || getBaseUrl();
+        document.getElementById("settingsModal").style.display = "flex";
+    }
+    function closeSettings() {
+        document.getElementById("settingsModal").style.display = "none";
+    }
+    function saveSettings() {
+        let ip = document.getElementById("serverIpInput").value.trim();
+        if(ip) {
+            if (!ip.startsWith("http://") && !ip.startsWith("https://")) {
+                ip = "http://" + ip;
+            }
+            localStorage.setItem("serverIp", ip);
+        } else {
+            localStorage.removeItem("serverIp");
+        }
+        closeSettings();
+        alert("Server settings updated!");
+    }
+
+    function login() {
+        let sap = document.getElementById("sap").value.trim();
+        if (!sap) { alert("Please enter SAP ID"); return; }
+
+        const BASE_URL = getBaseUrl();
+        document.getElementById("errMsg").style.display = "none";
+
+        fetch(BASE_URL + "/student/" + sap)
+            .then(res => {
+                if(res.status === 200 && res.headers.get("content-length") !== "0") {
+                    return res.text();
+                } else {
+                    throw new Error("unregistered");
+                }
+            })
+            .then(text => {
+                if(!text) throw new Error("unregistered");
+                let data = JSON.parse(text);
+                if(data && data.name) {
+                    localStorage.setItem("name", data.name);
+                    localStorage.setItem("sap", data.sapId);
+                    localStorage.setItem("year", data.year);
+                    window.location.href = "student.html";
+                } else {
+                    document.getElementById("errMsg").innerText = "Access Denied! Invalid SAP ID.";
+                    document.getElementById("errMsg").style.display = "block";
+                }
+            })
+            .catch(err => {
+                if (err.message === "unregistered" || err.message === "Not found" || err.message === "Empty") {
+                    document.getElementById("errMsg").innerText = "Access Denied! Invalid SAP ID.";
+                } else {
+                    document.getElementById("errMsg").innerText = "Connection Error: Cannot reach the server at " + BASE_URL;
+                }
+                document.getElementById("errMsg").style.display = "block";
+            });
+    }
+
+    async function loadDeviceId() {
+        let deviceId = "Unknown";
+        if (window.electronAPI) {
+            try {
+                deviceId = await window.electronAPI.getMacAddress();
+            } catch(e) { console.error(e); }
+        } else {
+            // Fallback for Android, mobile tablets, and browsers
+            deviceId = localStorage.getItem("deviceUuid");
+            let macRegex = /^([0-9a-fA-F]{2}[:-]){5}([0-9a-fA-F]{2})$/;
+            if (!deviceId || !macRegex.test(deviceId)) {
+                // Generate a standard 6-segment, 2-character hex MAC address format
+                const randHex2 = () => Math.floor(Math.random() * 256).toString(16).padStart(2, '0');
+                deviceId = `ad:00:${randHex2()}:${randHex2()}:${randHex2()}:${randHex2()}`;
+                localStorage.setItem("deviceUuid", deviceId);
+            }
+        }
+        document.getElementById("deviceId").innerText = deviceId;
+    }
+    loadDeviceId();
+</script>
+</body>
+</html>

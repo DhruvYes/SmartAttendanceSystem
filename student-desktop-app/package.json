@@ -1,0 +1,16 @@
+{
+  "name": "smart-attendance-desktop",
+  "version": "1.0.0",
+  "description": "Desktop wrapper for Smart Attendance System",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "dependencies": {
+    "getmac": "^6.0.0"
+  },
+  "devDependencies": {
+    "electron": "^28.2.0",
+    "electron-packager": "^17.1.2"
+  }
+}

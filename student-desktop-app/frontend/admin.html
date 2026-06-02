@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Admin Dashboard</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f4f6f9; color: #333; margin: 0; padding: 20px; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .header h1 { margin: 0; color: #2c3e50; }
+        .btn { padding: 8px 16px; background: #3498db; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        .btn:hover { background: #2980b9; }
+        .btn-danger { background: #e74c3c; } .btn-danger:hover { background: #c0392b; }
+        
+        .grid { display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 20px; }
+        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); flex: 1; min-width: 300px; }
+        .card h3 { margin-top: 0; color: #2c3e50; border-bottom: 2px solid #ecf0f1; padding-bottom: 10px; margin-bottom: 15px; }
+        
+        input, select { width: 100%; padding: 8px; margin-bottom: 10px; border: 1px solid #bdc3c7; border-radius: 4px; box-sizing: border-box; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid #ecf0f1; }
+        th { background: #f8f9fa; color: #7f8c8d; text-transform: uppercase; font-size: 12px; }
+        
+        .proxy-card { border: 2px solid #e74c3c; }
+        .proxy-card h3 { color: #e74c3c; border-bottom-color: #fadbd8; }
+        
+        .filters { display: flex; gap: 10px; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div>
+        <h1>Admin Dashboard</h1>
+        <div style="font-size:13px; color:#7f8c8d; margin-top:5px;" id="network-status">
+            📶 Server Network: <span id="server-ssid" style="font-weight:bold; color:#2c3e50;">Detecting...</span> | 🌐 Server IP: <span id="server-ip" style="font-weight:bold; color:#2c3e50;">Detecting...</span>
+        </div>
+    </div>
+    <button class="btn btn-danger" onclick="logout()">Logout</button>
+</div>
+
+<!-- Proxy Records -->
+<div class="card proxy-card" style="margin-bottom: 20px;">
+    <h3>🚨 Proxy Attempts Detected</h3>
+    <div style="max-height: 200px; overflow-y: auto;">
+        <table>
+            <thead><tr><th>Offender Identity</th><th>Hardware MAC</th><th>Target Class</th><th>Intercept Time</th></tr></thead>
+            <tbody id="proxyBody"></tbody>
+        </table>
+    </div>
+</div>
+
+<div class="grid">
+    <!-- Registration -->
+    <div class="card">
+        <h3>Enroll New Device</h3>
+        <input type="text" id="reg_name" placeholder="Student Name">
+        <input type="text" id="reg_mac" placeholder="Hardware MAC Address (ca:2f:84...)">
+        <input type="email" id="reg_email" placeholder="Email Address">
+        <input type="text" id="reg_sap" placeholder="SAP ID">
+        <select id="reg_year">
+            <option value="1">1st Year</option><option value="2">2nd Year</option>
+            <option value="3">3rd Year</option><option value="4">4th Year</option>
+        </select>
+        <button class="btn" style="width: 100%" onclick="registerStudent()">Register Student</button>
+    </div>
+
+    <!-- Timetable Manager -->
+    <div class="card">
+        <h3>Timetable Configuration</h3>
+        <div style="display:flex; gap:10px;">
+            <select id="tt_year"><option value="1">1st Year</option><option value="2">2nd Year</option><option value="3">3rd Year</option><option value="4">4th Year</option></select>
+            <select id="tt_day"><option value="Monday">Monday</option><option value="Tuesday">Tuesday</option><option value="Wednesday">Wednesday</option><option value="Thursday">Thursday</option><option value="Friday">Friday</option><option value="Saturday">Saturday</option><option value="Sunday">Sunday</option></select>
+        </div>
+        <input type="text" id="tt_sub" placeholder="Subject Name">
+        <div style="display:flex; gap:10px;">
+            <input type="time" id="tt_start"><input type="time" id="tt_end">
+        </div>
+        <button class="btn" style="width: 100%" onclick="addTimetable()">Add Class to Schedule</button>
+        
+        <div style="max-height: 150px; overflow-y: auto; margin-top: 15px;">
+            <table>
+                <thead><tr><th>Year</th><th>Day</th><th>Subject</th><th>Time</th><th>Action</th></tr></thead>
+                <tbody id="ttBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Records -->
+<div class="card" style="margin-bottom: 20px;">
+    <h3>Attendance Records</h3>
+    <div class="filters">
+        <input type="text" id="name" placeholder="Search Name">
+        <input type="text" id="subject" placeholder="Search Subject">
+        <select id="year"><option value="">All Years</option><option value="1">1st Year</option><option value="2">2nd Year</option><option value="3">3rd Year</option><option value="4">4th Year</option></select>
+        <input type="date" id="date">
+        <button class="btn" onclick="filter()">Filter</button>
+        <button class="btn" onclick="loadAll()" style="background:#95a5a6;">Reset</button>
+    </div>
+    <div style="max-height: 400px; overflow-y: auto;">
+        <table>
+            <thead><tr><th>Identity</th><th>MAC Address</th><th>Subject</th><th>Year</th><th>Status</th><th>Time</th></tr></thead>
+            <tbody id="tableBody"></tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Registered Students -->
+<div class="card">
+    <h3>Registered Students / Devices</h3>
+    <div class="filters">
+        <input type="text" id="reg_search_name" placeholder="Search Student Name" oninput="filterRegistered()">
+        <input type="text" id="reg_search_sap" placeholder="Search SAP ID" oninput="filterRegistered()">
+    </div>
+    <div style="max-height: 400px; overflow-y: auto;">
+        <table>
+            <thead><tr><th>Name</th><th>SAP ID</th><th>MAC Address</th><th>Email</th><th>Year</th><th>Registration Date</th><th>Action</th></tr></thead>
+            <tbody id="registeredBody"></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    if (localStorage.getItem("adminAuth") !== "true") window.location.href = "admin-login.html";
+
+    const getBaseUrl = () => {
+        return localStorage.getItem("serverIp") || (window.location.origin.startsWith("file") ? "http://localhost:8081" : window.location.origin);
+    };
+    const BASE_URL = getBaseUrl();
+
+    function formatTime(time24) {
+        if(!time24) return "";
+        let [h, m] = time24.split(":");
+        h = parseInt(h); let ampm = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12;
+        return `${h}:${m} ${ampm}`;
+    }
+
+    function loadTimetables() {
+        fetch(BASE_URL + "/timetables").then(res => res.json()).then(data => {
+            let tbody = document.getElementById("ttBody"); tbody.innerHTML = "";
+            data.forEach(item => {
+                tbody.innerHTML += `<tr>
+                    <td>${item.year}</td><td>${item.dayOfWeek.substring(0,3)}</td>
+                    <td><b>${item.subject}</b></td><td>${item.startTime}-${item.endTime}</td>
+                    <td><button class="btn btn-danger" style="padding:4px 8px; font-size:11px;" onclick="delTimetable(${item.id})">Drop</button></td>
+                </tr>`;
+            });
+        });
+    }
+
+    function addTimetable() {
+        let start = document.getElementById("tt_start").value;
+        let end = document.getElementById("tt_end").value;
+        let subject = document.getElementById("tt_sub").value.trim();
+
+        if(!subject) return alert("Error: Subject Name is required");
+        if(!start || !end) return alert("Error: Select start and end times");
+
+        let data = { 
+            year: document.getElementById("tt_year").value, 
+            dayOfWeek: document.getElementById("tt_day").value, 
+            subject: subject, 
+            startTime: formatTime(start), 
+            endTime: formatTime(end) 
+        };
+
+        fetch(BASE_URL + "/timetable", { 
+            method: "POST", 
+            headers: {"Content-Type": "application/json"}, 
+            body: JSON.stringify(data) 
+        })
+        .then(res => {
+            if (res.ok) {
+                // Reset all scheduling fields
+                document.getElementById("tt_sub").value = "";
+                document.getElementById("tt_start").value = "";
+                document.getElementById("tt_end").value = "";
+                document.getElementById("tt_year").selectedIndex = 0;
+                document.getElementById("tt_day").selectedIndex = 0;
+                loadTimetables();
+            } else {
+                alert("Error: Failed to add class to schedule.");
+            }
+        });
+    }
+
+    function delTimetable(id) { fetch(BASE_URL + "/timetable/" + id, { method: "DELETE" }).then(() => loadTimetables()); }
+
+    let allData = [];
+
+    function loadAll() {
+        document.getElementById("name").value = "";
+        document.getElementById("subject").value = "";
+        document.getElementById("year").value = "";
+        document.getElementById("date").value = "";
+        document.getElementById("reg_search_name").value = "";
+        document.getElementById("reg_search_sap").value = "";
+
+        fetch(BASE_URL + "/records")
+            .then(res => res.json())
+            .then(data => {
+                allData = data;
+                showData(data);
+            });
+    }
+
+    function filter() {
+        let name = document.getElementById("name").value.toLowerCase();
+        let subject = document.getElementById("subject").value.toLowerCase();
+        let year = document.getElementById("year").value;
+        let date = document.getElementById("date").value;
+
+        // Apply filters specifically to attendance logs (not REGISTERED status)
+        let filtered = allData.filter(item => {
+            if (item.status === "REGISTERED") return true; // keep registered students unchanged in showData
+            return (!name || (item.name && item.name.toLowerCase().includes(name))) && 
+                   (!subject || (item.subject && item.subject.toLowerCase().includes(subject))) && 
+                   (!year || (item.year && String(item.year) === String(year))) && 
+                   (!date || (item.timestamp && item.timestamp.startsWith(date)));
+        });
+        showData(filtered);
+    }
+
+    function showData(data) {
+        let table = document.getElementById("tableBody"); 
+        let proxyTable = document.getElementById("proxyBody");
+        let regTable = document.getElementById("registeredBody");
+        
+        table.innerHTML = ""; 
+        proxyTable.innerHTML = "";
+        regTable.innerHTML = "";
+        
+        let normalCount = 0; 
+        let hasProxy = false;
+        let regCount = 0;
+
+        let reversedData = data.slice().reverse();
+
+        reversedData.forEach(item => {
+            if (item.status === "REGISTERED") {
+                regCount++;
+                regTable.innerHTML += `<tr>
+                    <td><b>${item.name || "-"}</b></td>
+                    <td style="font-family:monospace; font-size:13px;">${item.sapId || "-"}</td>
+                    <td style="font-family:monospace; font-size:12px; color:#7f8c8d;">${item.mac || "-"}</td>
+                    <td>${item.email || "-"}</td>
+                    <td>${item.year ? item.year + " Year" : "-"}</td>
+                    <td style="color:#7f8c8d; font-size:12px;">${item.timestamp ? item.timestamp.replace('T', ' ').substring(0, 19) : "-"}</td>
+                    <td><button class="btn btn-danger" style="padding:4px 8px; font-size:11px;" onclick="deregisterStudent(${item.id})">Deregister</button></td>
+                </tr>`;
+            } else if (item.status === "PROXY") {
+                hasProxy = true;
+                proxyTable.innerHTML += `<tr>
+                    <td style="font-weight:bold; color:#e74c3c;">${item.name || "-"}</td>
+                    <td style="font-family:monospace; font-size:12px;">${item.mac || "-"}</td>
+                    <td>${item.subject || "-"}</td>
+                    <td style="color:#7f8c8d; font-size:12px;">${item.timestamp.replace('T', ' ').substring(0, 19)}</td>
+                </tr>`;
+            } else {
+                normalCount++;
+                table.innerHTML += `<tr>
+                    <td><b>${item.name || "-"}</b></td>
+                    <td style="font-family:monospace; font-size:12px; color:#7f8c8d;">${item.mac || "-"}</td>
+                    <td>${item.subject || "-"}</td>
+                    <td>${item.year || "-"}</td>
+                    <td><span style="color:#27ae60; font-weight:bold;">${item.status || "-"}</span></td>
+                    <td style="color:#7f8c8d; font-size:12px;">${item.timestamp ? item.timestamp.split("T")[0] : "-"}</td>
+                </tr>`;
+            }
+        });
+
+        if (normalCount === 0) table.innerHTML = "<tr><td colspan='6' style='text-align:center;'>No Logs Found</td></tr>";
+        if (!hasProxy) proxyTable.innerHTML = "<tr><td colspan='4' style='color:#27ae60; font-weight:bold; text-align:center;'>No Proxy Attempts Detected</td></tr>";
+        if (regCount === 0) regTable.innerHTML = "<tr><td colspan='7' style='text-align:center; color:#7f8c8d;'>No Registered Students Found</td></tr>";
+    }
+
+    function filterRegistered() {
+        let name = document.getElementById("reg_search_name").value.toLowerCase();
+        let sap = document.getElementById("reg_search_sap").value.toLowerCase();
+        
+        let regTable = document.getElementById("registeredBody");
+        regTable.innerHTML = "";
+        let regCount = 0;
+        
+        let reversedData = allData.slice().reverse();
+        
+        reversedData.forEach(item => {
+            if (item.status === "REGISTERED") {
+                let matchesName = !name || (item.name && item.name.toLowerCase().includes(name));
+                let matchesSap = !sap || (item.sapId && item.sapId.toLowerCase().includes(sap));
+                
+                if (matchesName && matchesSap) {
+                    regCount++;
+                    regTable.innerHTML += `<tr>
+                        <td><b>${item.name || "-"}</b></td>
+                        <td style="font-family:monospace; font-size:13px;">${item.sapId || "-"}</td>
+                        <td style="font-family:monospace; font-size:12px; color:#7f8c8d;">${item.mac || "-"}</td>
+                        <td>${item.email || "-"}</td>
+                        <td>${item.year ? item.year + " Year" : "-"}</td>
+                        <td style="color:#7f8c8d; font-size:12px;">${item.timestamp ? item.timestamp.replace('T', ' ').substring(0, 19) : "-"}</td>
+                        <td><button class="btn btn-danger" style="padding:4px 8px; font-size:11px;" onclick="deregisterStudent(${item.id})">Deregister</button></td>
+                    </tr>`;
+                }
+            }
+        });
+        
+        if (regCount === 0) regTable.innerHTML = "<tr><td colspan='7' style='text-align:center; color:#7f8c8d;'>No Registered Students Found</td></tr>";
+    }
+
+    function deregisterStudent(id) {
+        if (confirm("Are you sure you want to deregister this student? This will remove their device registration.")) {
+            fetch(BASE_URL + "/student/" + id, { method: "DELETE" })
+                .then(res => res.text())
+                .then(msg => {
+                    alert(msg);
+                    loadAll();
+                });
+        }
+    }
+
+    function registerStudent() {
+        let name = document.getElementById("reg_name").value.trim();
+        let mac = document.getElementById("reg_mac").value.trim();
+        let email = document.getElementById("reg_email").value.trim();
+        let sap = document.getElementById("reg_sap").value.trim();
+        let year = document.getElementById("reg_year").value;
+
+        if (!name || !mac || !email || !sap) {
+            alert("Error: All fields (Name, MAC Address, Email, SAP ID) are required!");
+            return;
+        }
+
+        // Validate MAC format (either 00:00:00:00:00:00 or 00-00-00-00-00-00)
+        let macRegex = /^([0-9a-fA-F]{2}[:-]){5}([0-9a-fA-F]{2})$/;
+        if (!macRegex.test(mac)) {
+            alert("Error: Invalid MAC Address format! Use ca:2f:84... or ca-2f-84...");
+            return;
+        }
+
+        let data = { name, mac, email, sapId: sap, year };
+        fetch(BASE_URL + "/register", { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(data) })
+            .then(res => res.text())
+            .then(msg => { 
+                alert(msg); 
+                if (!msg.includes("Error") && !msg.includes("already registered")) {
+                    document.getElementById("reg_name").value = "";
+                    document.getElementById("reg_mac").value = "";
+                    document.getElementById("reg_email").value = "";
+                    document.getElementById("reg_sap").value = "";
+                }
+                loadAll(); 
+            });
+    }
+
+    function logout() { localStorage.removeItem("adminAuth"); window.location.href = "admin-login.html"; }
+
+    function updateNetworkStatus() {
+        fetch(BASE_URL + "/server-network")
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById("server-ssid").innerText = data.ssid || "Disconnected/Wired";
+                document.getElementById("server-ip").innerText = data.ip || "127.0.0.1";
+            })
+            .catch(err => {
+                document.getElementById("server-ssid").innerText = "Offline";
+                document.getElementById("server-ip").innerText = "Unknown";
+            });
+    }
+
+    loadAll(); loadTimetables();
+    updateNetworkStatus();
+    setInterval(updateNetworkStatus, 5000);
+</script>
+
+</body>
+</html>

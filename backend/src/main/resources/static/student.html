@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Student Portal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4f46e5; --primary-hover: #4338ca; --primary-light: #eef2ff;
+            --bg: #f4f7f6; --surface: #ffffff;
+            --text: #1e293b; --text-muted: #64748b;
+            --border: #e2e8f0;
+            --present: #10b981; --present-light: #d1fae5;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Outfit', sans-serif; }
+        body { background: var(--bg); color: var(--text); min-height: 100vh; padding: 30px; }
+        
+        .header {
+            background: var(--surface); padding: 20px 30px; border-radius: 16px;
+            display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.03); margin-bottom: 30px;
+            border: 1px solid var(--border);
+        }
+        .header h1 { font-weight: 800; color: var(--text); font-size: 24px; letter-spacing: -0.5px; }
+        .header h1 span { color: var(--primary); }
+        
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+        
+        .card {
+            background: var(--surface); padding: 30px; border-radius: 16px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.03); border: 1px solid var(--border);
+        }
+        .card h3 { color: var(--text-muted); font-size: 13px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 25px; font-weight: 600; }
+        
+        .profile-row { display: flex; justify-content: space-between; padding: 15px 0; border-bottom: 1px solid var(--border); }
+        .profile-row:last-child { border: none; }
+        .profile-row span.label { color: var(--text-muted); }
+        .profile-row span.val { font-weight: 600; color: var(--text); }
+        
+        button {
+            width: 100%; padding: 16px; background: var(--primary); color: white;
+            border: none; border-radius: 12px; font-weight: 600; font-size: 15px; letter-spacing: 0.5px;
+            cursor: pointer; transition: 0.2s;
+        }
+        button:hover:not(:disabled) { background: var(--primary-hover); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(79,70,229,0.2); }
+        button:disabled { background: #cbd5e1; color: #f8fafc; cursor: not-allowed; }
+        
+        .btn-logout { background: #f1f5f9; color: var(--text); border: 1px solid var(--border); padding: 10px 20px; font-size: 14px; width: auto; font-weight: 600; }
+        .btn-logout:hover { background: #e2e8f0; transform: translateY(-1px); }
+
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 14px 12px; text-align: left; border-bottom: 1px solid var(--border); font-size: 14px; }
+        th { color: var(--text-muted); font-size: 12px; text-transform: uppercase; font-weight: 600; }
+        
+        .active-row { background: var(--primary-light); }
+        .active-row td { color: var(--primary); font-weight: 600; border: none; border-radius: 8px; }
+        
+        .current-class { font-size: 28px; font-weight: 800; color: var(--text); margin-bottom: 5px; }
+        .current-time { color: var(--primary); font-size: 15px; margin-bottom: 25px; font-weight: 600; }
+        
+        .badge { padding: 5px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; background: var(--present-light); color: var(--present); border: 1px solid rgba(16,185,129,0.2); }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div>
+        <h1>Smart<span>Attendance</span></h1>
+        <div style="font-size:13px; color:var(--text-muted); margin-top:3px;">
+            Secure Device Verification Portal | 📶 Student SSID: <span id="student-ssid" style="font-weight:bold; color:var(--primary);">Detecting...</span>
+        </div>
+    </div>
+    <div style="display: flex; align-items: center; gap: 20px;">
+        <div style="text-align:right;">
+            <div style="font-weight:600; font-size: 15px;" id="nav-name">Student</div>
+            <div style="font-size:12px; color:var(--text-muted);" id="nav-sap">SAP ID</div>
+        </div>
+        <button class="btn-logout" onclick="logout()">Logout</button>
+    </div>
+</div>
+
+<div class="grid">
+    <div>
+        <div class="card" style="margin-bottom: 30px;">
+            <h3>Profile Information</h3>
+            <div class="profile-row"><span class="label">Name</span> <span class="val" id="name"></span></div>
+            <div class="profile-row"><span class="label">SAP ID</span> <span class="val" id="sap"></span></div>
+            <div class="profile-row"><span class="label">Year</span> <span class="val" id="year"></span></div>
+        </div>
+
+        <div class="card">
+            <h3>Currently Ongoing</h3>
+            <div class="current-class" id="subject">No active class</div>
+            <div class="current-time" id="time">Enjoy your break!</div>
+            <button id="markBtn" onclick="markAttendance()" disabled>Verify Device & Mark Present</button>
+        </div>
+    </div>
+
+    <div>
+        <div class="card" style="margin-bottom: 30px;">
+            <h3>Today's Schedule</h3>
+            <table>
+                <thead><tr><th>Subject</th><th>Start</th><th>End</th></tr></thead>
+                <tbody id="todayTable"></tbody>
+            </table>
+        </div>
+
+        <div class="card">
+            <h3>Recent Verification Logs</h3>
+            <table>
+                <thead><tr><th>Subject</th><th>Status</th><th>Date</th></tr></thead>
+                <tbody id="tableBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    if (!localStorage.getItem("name")) window.location.href = "login.html";
+    
+    document.getElementById("name").innerText = localStorage.getItem("name");
+    document.getElementById("sap").innerText = localStorage.getItem("sap");
+    document.getElementById("year").innerText = localStorage.getItem("year") + " Year";
+    document.getElementById("nav-name").innerText = localStorage.getItem("name");
+    document.getElementById("nav-sap").innerText = localStorage.getItem("sap");
+
+    const getBaseUrl = () => {
+        return localStorage.getItem("serverIp") || (window.location.origin.startsWith("file") ? "http://localhost:8081" : window.location.origin);
+    };
+    const BASE_URL = getBaseUrl();
+    let MAC = "";
+    let activeSubject = null;
+
+    function timeToMinutes(timeStr) {
+        if(!timeStr) return 0;
+        let [time, modifier] = timeStr.split(" ");
+        let [hours, minutes] = time.split(":");
+        hours = parseInt(hours); minutes = parseInt(minutes);
+        if (modifier === "PM" && hours !== 12) hours += 12;
+        if (modifier === "AM" && hours === 12) hours = 0;
+        return hours * 60 + minutes;
+    }
+
+    async function loadTimetable() {
+        let year = localStorage.getItem("year");
+        let currentDay = new Date().toLocaleString("en-US", { weekday: "long" });
+        let nowMins = new Date().getHours() * 60 + new Date().getMinutes();
+
+        let res = await fetch(BASE_URL + "/timetable/" + year);
+        let classes = await res.json();
+        
+        let todayClasses = classes.filter(c => c.dayOfWeek === currentDay);
+        let table = document.getElementById("todayTable");
+        table.innerHTML = "";
+        
+        activeSubject = null;
+        let btn = document.getElementById("markBtn");
+        btn.disabled = true;
+
+        if(todayClasses.length === 0) {
+            table.innerHTML = "<tr><td colspan='3' style='text-align:center; color:#94a3b8;'>No classes scheduled</td></tr>";
+        }
+
+        todayClasses.forEach(cls => {
+            let startMins = timeToMinutes(cls.startTime);
+            let endMins = timeToMinutes(cls.endTime);
+            let isActive = nowMins >= startMins && nowMins <= endMins;
+
+            if (isActive) {
+                activeSubject = cls.subject;
+                document.getElementById("subject").innerText = cls.subject;
+                document.getElementById("time").innerText = cls.startTime + " - " + cls.endTime;
+                btn.disabled = false;
+            }
+
+            table.innerHTML += `<tr class="${isActive ? 'active-row' : ''}">
+                <td>${cls.subject}</td>
+                <td>${cls.startTime}</td>
+                <td>${cls.endTime}</td>
+            </tr>`;
+        });
+
+        if(!activeSubject) {
+            document.getElementById("subject").innerText = "No active class";
+            document.getElementById("time").innerText = "Check back later";
+        }
+    }
+
+    async function loadRecords() {
+        let res = await fetch(BASE_URL + "/records");
+        let data = await res.json();
+        
+        let myData = data.filter(item => item.sapId === localStorage.getItem("sap"));
+        myData.reverse(); 
+
+        let table = document.getElementById("tableBody");
+        table.innerHTML = "";
+        
+        if(myData.length === 0) { table.innerHTML = "<tr><td colspan='3' style='color:#94a3b8;'>No records yet</td></tr>"; }
+        
+        myData.slice(0, 5).forEach(item => { 
+            table.innerHTML += `<tr>
+                <td style="font-weight:600;">${item.subject || "-"}</td>
+                <td><span class="badge">${item.status || "Present"}</span></td>
+                <td style="color:var(--text-muted); font-size:13px;">${item.timestamp.split("T")[0]}</td>
+            </tr>`;
+        });
+    }
+
+    async function markAttendance() {
+        if(!activeSubject) return;
+
+        fetch(BASE_URL + "/mark", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ mac: MAC, subject: activeSubject, sapId: localStorage.getItem("sap") })
+        })
+        .then(res => res.text())
+        .then(data => {
+            alert(data);
+            loadRecords();
+        });
+    }
+
+    async function initializeApp() {
+        if (window.electronAPI) {
+            try {
+                MAC = await window.electronAPI.getMacAddress();
+                console.log("MAC Address loaded automatically:", MAC);
+            } catch(e) { console.error("Failed to get MAC", e); }
+
+            try {
+                let ssid = await window.electronAPI.getConnectedSsid();
+                document.getElementById("student-ssid").innerText = ssid || "Disconnected/Wired";
+            } catch(e) { console.error("Failed to get SSID", e); }
+        } else {
+            // Android Tablet, mobile, or browser fallback
+            let deviceUuid = localStorage.getItem("deviceUuid");
+            let macRegex = /^([0-9a-fA-F]{2}[:-]){5}([0-9a-fA-F]{2})$/;
+            if (!deviceUuid || !macRegex.test(deviceUuid)) {
+                // Generate a standard 6-segment, 2-character hex MAC address format
+                const randHex2 = () => Math.floor(Math.random() * 256).toString(16).padStart(2, '0');
+                deviceUuid = `ad:00:${randHex2()}:${randHex2()}:${randHex2()}:${randHex2()}`;
+                localStorage.setItem("deviceUuid", deviceUuid);
+            }
+            MAC = deviceUuid;
+            console.log("Device ID loaded:", MAC);
+            document.getElementById("student-ssid").innerText = "Android/Browser Device";
+        }
+        loadTimetable();
+        loadRecords();
+    }
+
+    function logout() {
+        localStorage.removeItem("name");
+        localStorage.removeItem("sap");
+        localStorage.removeItem("year");
+        window.location.href = "login.html";
+    }
+
+    initializeApp();
+</script>
+
+</body>
+</html>
